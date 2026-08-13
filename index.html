@@ -4,14 +4,33 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Make It Meme</title>
+<!-- Incluimos Firebase para la conexión Online en tiempo real -->
+<script src="https://gstatic.com"></script>
+<script src="https://gstatic.com"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#111;color:#fff}
-header{background:#1b1b1b;padding:15px 25px;display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #333}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#111;color:#fff;overflow:hidden;height:100vh}
+header{background:#1b1b1b;padding:15px 25px;display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #333;height:70px}
 .logo{font-size:25px;font-weight:bold}.logo span{color:#00e5ff}
 header button{background:#00e5ff;border:0;padding:10px 15px;border-radius:8px;font-weight:bold;cursor:pointer}
-.main{display:grid;grid-template-columns:320px 1fr 300px;min-height:calc(100vh - 70px)}
-.panel{background:#1a1a1a;padding:18px;overflow-y:auto}.left{border-right:1px solid #333}.right{border-left:1px solid #333}
+
+/* VISTAS DE PANTALLA */
+.screen{display:none;width:100vw;height:100vh}
+.screen.active{display:flex}
+
+/* MENÚ INICIAL */
+#menu-screen{justify-content:center;align-items:center;background:#111}
+.menu-box{background:#1a1a1a;padding:30px;border-radius:12px;border:1px solid #333;width:90%;max-width:400px;text-align:center}
+.avatar-selector{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:15px}
+.avatar-preview{font-size:45px;background:#292929;width:70px;height:70px;display:flex;align-items:center;justify-content:center;border-radius:50%;border:2px solid #00e5ff}
+
+/* DISPOSICIÓN PRINCIPAL DEL JUEGO (3 Columnas con scroll independiente) */
+.main{display:grid;grid-template-columns:320px 1fr 300px;height:calc(100vh - 70px);width:100vw}
+.panel{background:#1a1a1a;padding:18px;overflow-y:auto;height:100%}.left{border-right:1px solid #333}.right{border-left:1px solid #333}
+
+/* COLUMNA DEL MEDIO TOTALMENTE FIJA (No se mueve con la rueda del mouse) */
+.editor{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:25px;background:#101010;min-width:0;height:100%;overflow:hidden;position:relative}
+
 h2{font-size:18px;margin-top:5px}h3{font-size:14px;color:#aaa;margin-top:25px}
 .templates{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .template{background:#292929;border-radius:8px;overflow:hidden;cursor:pointer;border:2px solid transparent}
@@ -21,9 +40,8 @@ input[type=text],input[type=number],select{width:100%;padding:10px;margin-top:5p
 input[type=color]{width:100%;height:40px;margin-top:5px}input[type=range]{width:100%}
 .btn{width:100%;padding:11px;margin-top:8px;border:0;border-radius:7px;cursor:pointer;font-weight:bold}
 .primary{background:#00e5ff;color:#000}.secondary{background:#333;color:#fff}.danger{background:#d32f2f;color:#fff}
-.editor{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:25px;background:#101010;min-width:0}
-.canvas-container{width:min(92%,800px);max-height:75vh;display:flex;justify-content:center;align-items:center}
-canvas{max-width:100%;max-height:70vh;background:#222;box-shadow:0 0 30px #000;border-radius:5px}
+.canvas-container{width:min(92%,800px);max-height:65vh;display:flex;justify-content:center;align-items:center}
+canvas{max-width:100%;max-height:60vh;background:#222;box-shadow:0 0 30px #000;border-radius:5px}
 .editor-buttons{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap;justify-content:center}
 .editor-buttons button{padding:12px 20px;border:0;border-radius:8px;cursor:pointer;font-weight:bold}
 .text-row{display:flex;gap:5px;margin-bottom:8px}.text-row input{flex:1}
@@ -32,22 +50,62 @@ canvas{max-width:100%;max-height:70vh;background:#222;box-shadow:0 0 30px #000;b
 .upload-label{display:block;background:#333;padding:12px;text-align:center;border-radius:7px;cursor:pointer;margin-top:8px}
 input[type=file]{display:none}.empty{color:#777;text-align:center;padding:10px;font-size:13px}
 .count{font-size:12px;color:#888;margin-top:8px}
+
+/* ELEMENTOS DEL PANEL SUPERIOR DE LA SALA */
+.hud-bar{display:flex;justify-content:space-between;width:90%;background:rgba(0,0,0,0.5);padding:10px 20px;border-radius:8px;margin-bottom:15px;font-weight:bold}
+.timer-text{color:#ff3366}
+
+/* PANTALLA DE VOTACIONES Y RANKING PÚBLICO */
+.voting-container{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:calc(100vh - 70px);background:#101010}
+.vote-panel{display:flex;gap:15px;margin-top:20px}
+.vote-panel button{padding:15px 35px;border:0;border-radius:8px;font-weight:bold;font-size:16px;cursor:pointer}
+.ranking-box{background:#1a1a1a;padding:25px;border-radius:12px;border:1px solid #333;width:90%;max-width:500px;margin-top:20px}
+.ranking-table{width:100%;border-collapse:collapse;margin-top:15px}
+.ranking-table th, .ranking-table td{padding:12px;text-align:left;border-bottom:1px solid #333}
+
 @media(max-width:900px){
-.main{grid-template-columns:1fr}.left,.right{border:0}.left{order:1}.editor{order:2;min-height:500px}.right{order:3}
-.templates{grid-template-columns:repeat(3,1fr)}
-}
-@media(max-width:550px){
-header{padding:12px}.logo{font-size:20px}.templates{grid-template-columns:repeat(2,1fr)}
-.editor{padding:10px}.canvas-container{width:100%}canvas{max-height:60vh}
+.main{grid-template-columns:1fr;overflow-y:auto;height:auto}.left,.right{height:auto}.editor{min-height:500px}
 }
 </style>
 </head>
 <body>
+
+<!-- HEADER COMÚN -->
 <header>
 <div class="logo">Make It <span>Meme</span></div>
+<div id="room-code-header" style="font-weight:bold;color:#00e5ff"></div>
 <button onclick="downloadMeme()">⬇ Descargar</button>
 </header>
 
+<!-- 1. PANTALLA: MENÚ INICIAL -->
+<div id="menu-screen" class="screen active">
+    <div class="menu-box">
+        <h2 style="font-size:24px;margin-bottom:20px">Menú Principal</h2>
+        
+        <div class="avatar-selector">
+            <div id="avatarPreview" class="avatar-preview">😎</div>
+            <select id="userAvatar" style="width:120px" onchange="document.getElementById('avatarPreview').innerText=this.value">
+                <option value="😎">😎 Gafas</option>
+                <option value="🤡">🤡 Payaso</option>
+                <option value="🐱">🐱 Gato</option>
+                <option value="🐸">🐸 Rana</option>
+                <option value="🤖">🤖 Robot</option>
+                <option value="👻">👻 Fantasma</option>
+            </select>
+        </div>
+        
+        <input type="text" id="userName" placeholder="Nombre de usuario" value="Jugador">
+        <button class="btn primary" onclick="createNewRoom()" style="margin-top:20px">Crea una Sala Online</button>
+        
+        <div style="margin:20px 0;color:#666">— O UNETE A UNA —</div>
+        
+        <input type="text" id="roomCodeInput" placeholder="Código de la sala">
+        <button class="btn secondary" onclick="joinExistingRoom()">Unirse por Código</button>
+    </div>
+</div>
+
+<!-- 2. PANTALLA: ENTORNO DEL JUEGO -->
+<div id="game-screen" class="screen">
 <div class="main">
 <aside class="panel left">
 <h2>🖼️ Plantillas</h2>
@@ -62,15 +120,23 @@ header{padding:12px}.logo{font-size:20px}.templates{grid-template-columns:repeat
 </aside>
 
 <main class="editor">
-<div class="canvas-container"><canvas id="canvas" width="800" height="600"></canvas></div>
-<div class="editor-buttons">
-<button class="primary" onclick="addText()">➕ Agregar texto</button>
-<button class="secondary" onclick="clearTexts()">🗑 Limpiar texto</button>
-<button class="primary" onclick="downloadMeme()">⬇ PNG</button>
-</div>
+    <div class="hud-bar">
+        <div id="hud-round">Ronda: 1/5</div>
+        <div class="timer-text">⏱️ <span id="hud-timer">35</span>s</div>
+    </div>
+    <div class="canvas-container"><canvas id="canvas" width="800" height="600"></canvas></div>
+    <div class="editor-buttons">
+    <button class="primary" onclick="addText()">➕ Agregar texto</button>
+    <button class="secondary" onclick="clearTexts()">🗑 Limpiar texto</button>
+    <button class="primary" onclick="submitMemeRound()">💾 Enviar Meme</button>
+    </div>
+    <div id="round-status-msg" style="margin-top:10px;color:#00e5ff"></div>
 </main>
 
 <aside class="panel right">
+<h2>👥 Sala: <span id="room-id-view" style="color:#00e5ff">----</span></h2>
+<div id="playersList" style="margin-bottom:20px;background:#222;padding:10px;border-radius:6px"></div>
+
 <h2>✏️ Texto</h2>
 <div id="textControls"></div>
 <h3>⚙️ Configuración</h3>
@@ -88,294 +154,31 @@ header{padding:12px}.logo{font-size:20px}.templates{grid-template-columns:repeat
 <label>Y<input type="range" id="posY" min="0" max="100" value="15"></label>
 </aside>
 </div>
+</div>
 
-<script>
-const includedTemplates = [
-    {
-        "name": "ACOMPAÑADO (MUSIC VIDEO OFICIAL) ft. Donatto",
-        "image": "templates/ACOMPAÑADO (MUSIC VIDEO OFICIAL) ft. Donatto.jpg"
-    },
-    {
-        "name": "20250911 WA0014",
-        "image": "templates/IMG-20250911-WA0014.jpg"
-    },
-    {
-        "name": "20251206 WA0014",
-        "image": "templates/IMG-20251206-WA0014.jpg"
-    },
-    {
-        "name": "20260305 WA0002",
-        "image": "templates/IMG-20260305-WA0002.jpg"
-    },
-    {
-        "name": "20260422 WA0152",
-        "image": "templates/IMG-20260422-WA0152.jpg"
-    },
-    {
-        "name": "20260515 WA0017",
-        "image": "templates/IMG-20260515-WA0017.jpg"
-    },
-    {
-        "name": "20260519 WA0009",
-        "image": "templates/IMG-20260519-WA0009.jpg"
-    },
-    {
-        "name": "20260519 WA0010",
-        "image": "templates/IMG-20260519-WA0010.jpg"
-    },
-    {
-        "name": "20260519 WA0011",
-        "image": "templates/IMG-20260519-WA0011.jpg"
-    },
-    {
-        "name": "20260609 WA0001",
-        "image": "templates/IMG-20260609-WA0001.jpg"
-    },
-    {
-        "name": "20260617 WA0037",
-        "image": "templates/IMG-20260617-WA0037.jpg"
-    },
-    {
-        "name": "20260707 WA0006",
-        "image": "templates/IMG-20260707-WA0006.jpg"
-    },
-    {
-        "name": "20260806 WA0001",
-        "image": "templates/IMG-20260806-WA0001.jpg"
-    },
-    {
-        "name": "20260807 WA0007",
-        "image": "templates/IMG-20260807-WA0007.jpg"
-    },
-    {
-        "name": "20260811 WA0009",
-        "image": "templates/IMG-20260811-WA0009.jpeg"
-    },
-    {
-        "name": "20260812 WA0003",
-        "image": "templates/IMG-20260812-WA0003.jpg"
-    },
-    {
-        "name": "20260812 WA0007",
-        "image": "templates/IMG-20260812-WA0007.jpg"
-    },
-    {
-        "name": "20260812 WA0018",
-        "image": "templates/IMG-20260812-WA0018.jpg"
-    },
-    {
-        "name": "20260812 WA0020",
-        "image": "templates/IMG-20260812-WA0020.jpg"
-    },
-    {
-        "name": "Picsart 25 06 23 10 29 54 668",
-        "image": "templates/Picsart_25-06-23_10-29-54-668.png"
-    },
-    {
-        "name": "Picsart 25 06 23 10 30 16 444",
-        "image": "templates/Picsart_25-06-23_10-30-16-444.png"
-    },
-    {
-        "name": "Picsart 25 06 23 12 49 39 840   copia",
-        "image": "templates/Picsart_25-06-23_12-49-39-840 - copia.png"
-    },
-    {
-        "name": "Picsart 25 06 23 12 49 39 840",
-        "image": "templates/Picsart_25-06-23_12-49-39-840.png"
-    },
-    {
-        "name": "Picsart 26 04 16 08 58 02 767",
-        "image": "templates/Picsart_26-04-16_08-58-02-767.png"
-    },
-    {
-        "name": "Picsart 26 04 16 08 58 44 463",
-        "image": "templates/Picsart_26-04-16_08-58-44-463.png"
-    },
-    {
-        "name": "Picsart 26 04 16 08 59 33 326",
-        "image": "templates/Picsart_26-04-16_08-59-33-326.png"
-    },
-    {
-        "name": "Picsart 26 04 16 08 59 47 669",
-        "image": "templates/Picsart_26-04-16_08-59-47-669.png"
-    },
-    {
-        "name": "Picsart 26 04 16 09 00 05 154",
-        "image": "templates/Picsart_26-04-16_09-00-05-154.png"
-    },
-    {
-        "name": "Picsart 26 05 13 09 38 54 276",
-        "image": "templates/Picsart_26-05-13_09-38-54-276.png"
-    },
-    {
-        "name": "Picsart 26 06 18 17 18 20 592",
-        "image": "templates/Picsart_26-06-18_17-18-20-592.jpg"
-    },
-    {
-        "name": "Picsart 26 06 19 11 22 12 457",
-        "image": "templates/Picsart_26-06-19_11-22-12-457.jpg"
-    },
-    {
-        "name": "Picsart 26 06 19 11 23 36 743",
-        "image": "templates/Picsart_26-06-19_11-23-36-743.jpg"
-    },
-    {
-        "name": "Picsart 26 06 19 11 25 40 654",
-        "image": "templates/Picsart_26-06-19_11-25-40-654.jpg"
-    },
-    {
-        "name": "Picsart 26 06 19 17 11 56 651",
-        "image": "templates/Picsart_26-06-19_17-11-56-651.png"
-    },
-    {
-        "name": "Picsart 26 06 29 09 05 58 674",
-        "image": "templates/Picsart_26-06-29_09-05-58-674.png"
-    },
-    {
-        "name": "Picsart 26 07 11 22 33 18 692",
-        "image": "templates/Picsart_26-07-11_22-33-18-692.jpg"
-    },
-    {
-        "name": "Screenshot 20260812 135033 Photos",
-        "image": "templates/Screenshot_20260812_135033_Photos.jpg"
-    },
-    {
-        "name": "VID 20260406 WA0041",
-        "image": "templates/VID-20260406-WA0041.jpg"
-    },
-    {
-        "name": "VID 20260406 WA0045",
-        "image": "templates/VID-20260406-WA0045.jpg"
-    }
-];
-const canvas=document.getElementById("canvas");
-const ctx=canvas.getContext("2d");
-let currentImage=null;
-let texts=[
-{text:"CUANDO",x:50,y:15},
-{text:"NO SABÉS QUÉ PONER",x:50,y:88}
-];
-let selectedText=0;
+<!-- 3. PANTALLA: INTERFAZ DE VOTACIÓN -->
+<div id="voting-screen" class="screen">
+    <div class="voting-container">
+        <h2 id="vote-author-title" style="font-size:22px">Meme de: ---</h2>
+        <div class="canvas-container" style="margin-top:15px">
+            <canvas id="votingCanvas" width="800" height="600"></canvas>
+        </div>
+        <div class="vote-panel" id="voteActionPanel">
+            <button class="primary" onclick="sendVote(1)" style="background:#4e9f3d;color:#fff">👍 +1 Punto</button>
+            <button class="danger" onclick="sendVote(-1)">👎 -1 Punto</button>
+        </div>
+        <div id="vote-block-msg" style="color:#aaa;margin-top:15px;display:none">Este es tu meme. Esperando votos...</div>
+    </div>
+</div>
 
-function renderTemplates(){
- const c=document.getElementById("templates");
- c.innerHTML="";
- includedTemplates.forEach(t=>{
-   const d=document.createElement("div");
-   d.className="template";
-   d.innerHTML=`<img src="${t.image}" loading="lazy"><div class="template-name" title="${escapeHTML(t.name)}">${escapeHTML(t.name)}</div>`;
-   d.onclick=()=>loadImage(t.image);
-   c.appendChild(d);
- });
- document.getElementById("templateCount").textContent=
-   includedTemplates.length+" plantillas incluidas";
- renderCustomTemplates();
-}
-
-function renderCustomTemplates(){
- const c=document.getElementById("customTemplates");
- c.innerHTML="";
- const custom=JSON.parse(localStorage.getItem("customTemplates")||"[]");
- if(!custom.length){c.innerHTML='<div class="empty">Todavía no tenés plantillas.</div>';return;}
- custom.forEach((t,i)=>{
-   const d=document.createElement("div");d.className="template";
-   d.innerHTML=`<img src="${t.image}" loading="lazy"><div class="template-name" title="${escapeHTML(t.name)}">${escapeHTML(t.name)}</div>`;
-   d.onclick=()=>loadImage(t.image);
-   d.oncontextmenu=e=>{
-     e.preventDefault();
-     if(confirm("¿Eliminar esta plantilla?")){
-       custom.splice(i,1);localStorage.setItem("customTemplates",JSON.stringify(custom));renderCustomTemplates();
-     }
-   };
-   c.appendChild(d);
- });
-}
-
-function loadImage(src){
- const img=new Image();
- img.onload=()=>{currentImage=img;canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;draw();};
- img.onerror=()=>alert("No se pudo cargar esta plantilla.");
- img.src=src;
-}
-
-function renderTextControls(){
- const c=document.getElementById("textControls");c.innerHTML="";
- texts.forEach((item,i)=>{
-   const d=document.createElement("div");d.className="layer";
-   d.innerHTML=`<div class="layer-title">Texto ${i+1}</div>
-   <div class="text-row"><input type="text" value="${escapeHTML(item.text)}"
-   oninput="updateText(${i},this.value)"><button class="remove-text" onclick="removeText(${i})">×</button></div>`;
-   c.appendChild(d);
- });
- updateControls();
-}
-
-function updateText(i,v){texts[i].text=v;selectedText=i;updateControls();draw()}
-function addText(){texts.push({text:"NUEVO TEXTO",x:50,y:50});selectedText=texts.length-1;renderTextControls();draw()}
-function removeText(i){texts.splice(i,1);selectedText=Math.min(selectedText,Math.max(0,texts.length-1));renderTextControls();draw()}
-function clearTexts(){texts=[];renderTextControls();draw()}
-
-function updateControls(){
- if(!texts[selectedText])return;
- document.getElementById("posX").value=texts[selectedText].x;
- document.getElementById("posY").value=texts[selectedText].y;
-}
-document.getElementById("posX").oninput=function(){if(texts[selectedText]){texts[selectedText].x=+this.value;draw()}};
-document.getElementById("posY").oninput=function(){if(texts[selectedText]){texts[selectedText].y=+this.value;draw()}};
-["fontSize","fontColor","strokeColor","strokeWidth"].forEach(id=>document.getElementById(id).oninput=draw);
-document.getElementById("fontFamily").onchange=draw;
-
-function draw(){
- ctx.clearRect(0,0,canvas.width,canvas.height);
- if(!currentImage){
-  ctx.fillStyle="#222";ctx.fillRect(0,0,canvas.width,canvas.height);
-  ctx.fillStyle="#777";ctx.font="30px Arial";ctx.textAlign="center";
-  ctx.fillText("Elegí una plantilla",canvas.width/2,canvas.height/2);return;
- }
- ctx.drawImage(currentImage,0,0,canvas.width,canvas.height);
- const size=+document.getElementById("fontSize").value;
- const color=document.getElementById("fontColor").value;
- const strokeColor=document.getElementById("strokeColor").value;
- const strokeWidth=+document.getElementById("strokeWidth").value;
- const font=document.getElementById("fontFamily").value;
- texts.forEach(item=>{
-  if(!item.text.trim())return;
-  let fs=size;
-  ctx.font=`bold ${fs}px "${font}"`;
-  const maxWidth=canvas.width*.9;
-  while(ctx.measureText(item.text).width>maxWidth&&fs>12){fs--;ctx.font=`bold ${fs}px "${font}"`;}
-  ctx.textAlign="center";ctx.textBaseline="middle";
-  ctx.lineWidth=strokeWidth;ctx.strokeStyle=strokeColor;ctx.fillStyle=color;
-  ctx.strokeText(item.text,canvas.width*item.x/100,canvas.height*item.y/100);
-  ctx.fillText(item.text,canvas.width*item.x/100,canvas.height*item.y/100);
- });
-}
-
-function downloadMeme(){
- draw();
- const a=document.createElement("a");a.download="mi-meme.png";a.href=canvas.toDataURL("image/png");a.click();
-}
-
-document.getElementById("templateUpload").addEventListener("change",function(e){
- const file=e.target.files[0];if(!file)return;
- const reader=new FileReader();
- reader.onload=ev=>{
-  const custom=JSON.parse(localStorage.getItem("customTemplates")||"[]");
-  custom.push({name:file.name,image:ev.target.result});
-  localStorage.setItem("customTemplates",JSON.stringify(custom));
-  renderCustomTemplates();
- };
- reader.readAsDataURL(file);
- this.value="";
-});
-
-function escapeHTML(t){
- return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
-}
-
-renderTemplates();
-renderTextControls();
-if(includedTemplates.length)loadImage(includedTemplates[0].image);
-</script>
-</body>
-</html>
+<!-- 4. PANTALLA: CLASIFICACIÓN / RANKING -->
+<div id="ranking-screen" class="screen" style="justify-content:center;align-items:center;background:#111">
+    <div class="ranking-box">
+        <h2 id="ranking-title" style="font-size:24px;color:#00e5ff;text-align:center">Resultados</h2>
+        <table class="ranking-table">
+            <thead>
+                <tr>
+                    <th>Posición</th>
+                    <th>Jugador</th>
+                    <th>Puntos totales</th>
+                </tr>
