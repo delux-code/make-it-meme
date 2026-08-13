@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Make It Meme</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#111;color:#fff}
+header{background:#1b1b1b;padding:15px 25px;display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #333}
+.logo{font-size:25px;font-weight:bold}.logo span{color:#00e5ff}
+header button{background:#00e5ff;border:0;padding:10px 15px;border-radius:8px;font-weight:bold;cursor:pointer}
+.main{display:grid;grid-template-columns:320px 1fr 300px;min-height:calc(100vh - 70px)}
+.panel{background:#1a1a1a;padding:18px;overflow-y:auto}.left{border-right:1px solid #333}.right{border-left:1px solid #333}
+h2{font-size:18px;margin-top:5px}h3{font-size:14px;color:#aaa;margin-top:25px}
+.templates{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.template{background:#292929;border-radius:8px;overflow:hidden;cursor:pointer;border:2px solid transparent}
+.template:hover{border-color:#00e5ff}.template img{width:100%;height:100px;object-fit:cover;display:block}
+.template-name{padding:6px;font-size:11px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+input[type=text],input[type=number],select{width:100%;padding:10px;margin-top:5px;background:#292929;color:#fff;border:1px solid #444;border-radius:6px}
+input[type=color]{width:100%;height:40px;margin-top:5px}input[type=range]{width:100%}
+.btn{width:100%;padding:11px;margin-top:8px;border:0;border-radius:7px;cursor:pointer;font-weight:bold}
+.primary{background:#00e5ff;color:#000}.secondary{background:#333;color:#fff}.danger{background:#d32f2f;color:#fff}
+.editor{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:25px;background:#101010;min-width:0}
+.canvas-container{width:min(92%,800px);max-height:75vh;display:flex;justify-content:center;align-items:center}
+canvas{max-width:100%;max-height:70vh;background:#222;box-shadow:0 0 30px #000;border-radius:5px}
+.editor-buttons{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap;justify-content:center}
+.editor-buttons button{padding:12px 20px;border:0;border-radius:8px;cursor:pointer;font-weight:bold}
+.text-row{display:flex;gap:5px;margin-bottom:8px}.text-row input{flex:1}
+.remove-text{width:40px;border:0;background:#d32f2f;color:#fff;border-radius:6px;cursor:pointer}
+.layer{background:#242424;padding:10px;border-radius:8px;margin-bottom:10px}.layer-title{font-size:12px;color:#aaa;margin-bottom:5px}
+.upload-label{display:block;background:#333;padding:12px;text-align:center;border-radius:7px;cursor:pointer;margin-top:8px}
+input[type=file]{display:none}.empty{color:#777;text-align:center;padding:10px;font-size:13px}
+.count{font-size:12px;color:#888;margin-top:8px}
+@media(max-width:900px){
+.main{grid-template-columns:1fr}.left,.right{border:0}.left{order:1}.editor{order:2;min-height:500px}.right{order:3}
+.templates{grid-template-columns:repeat(3,1fr)}
+}
+@media(max-width:550px){
+header{padding:12px}.logo{font-size:20px}.templates{grid-template-columns:repeat(2,1fr)}
+.editor{padding:10px}.canvas-container{width:100%}canvas{max-height:60vh}
+}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">Make It <span>Meme</span></div>
+<button onclick="downloadMeme()">⬇ Descargar</button>
+</header>
+
+<div class="main">
+<aside class="panel left">
+<h2>🖼️ Plantillas</h2>
+<label class="upload-label">➕ Agregar plantilla
+<input type="file" id="templateUpload" accept="image/*">
+</label>
+<div class="count" id="templateCount"></div>
+<h3>Mis plantillas</h3>
+<div class="templates" id="customTemplates"></div>
+<h3>Plantillas incluidas</h3>
+<div class="templates" id="templates"></div>
+</aside>
+
+<main class="editor">
+<div class="canvas-container"><canvas id="canvas" width="800" height="600"></canvas></div>
+<div class="editor-buttons">
+<button class="primary" onclick="addText()">➕ Agregar texto</button>
+<button class="secondary" onclick="clearTexts()">🗑 Limpiar texto</button>
+<button class="primary" onclick="downloadMeme()">⬇ PNG</button>
+</div>
+</main>
+
+<aside class="panel right">
+<h2>✏️ Texto</h2>
+<div id="textControls"></div>
+<h3>⚙️ Configuración</h3>
+<label>Tamaño<input type="range" id="fontSize" min="20" max="120" value="60"></label><br>
+<label>Color<input type="color" id="fontColor" value="#ffffff"></label><br>
+<label>Color del borde<input type="color" id="strokeColor" value="#000000"></label><br>
+<label>Grosor del borde<input type="range" id="strokeWidth" min="0" max="15" value="5"></label><br>
+<label>Fuente<select id="fontFamily">
+<option value="Impact">Impact</option><option value="Arial Black">Arial Black</option>
+<option value="Arial">Arial</option><option value="Comic Sans MS">Comic Sans MS</option>
+<option value="Verdana">Verdana</option>
+</select></label>
+<h3>📍 Posición del texto seleccionado</h3>
+<label>X<input type="range" id="posX" min="0" max="100" value="50"></label><br>
+<label>Y<input type="range" id="posY" min="0" max="100" value="15"></label>
+</aside>
+</div>
+
+<script>
+const includedTemplates = [
+    {
+        "name": "ACOMPAÑADO (MUSIC VIDEO OFICIAL) ft. Donatto",
+        "image": "templates/ACOMPAÑADO (MUSIC VIDEO OFICIAL) ft. Donatto.jpg"
+    },
+    {
+        "name": "20250911 WA0014",
+        "image": "templates/IMG-20250911-WA0014.jpg"
+    },
+    {
+        "name": "20251206 WA0014",
+        "image": "templates/IMG-20251206-WA0014.jpg"
+    },
+    {
+        "name": "20260305 WA0002",
+        "image": "templates/IMG-20260305-WA0002.jpg"
+    },
+    {
+        "name": "20260422 WA0152",
+        "image": "templates/IMG-20260422-WA0152.jpg"
+    },
+    {
+        "name": "20260515 WA0017",
+        "image": "templates/IMG-20260515-WA0017.jpg"
+    },
+    {
+        "name": "20260519 WA0009",
+        "image": "templates/IMG-20260519-WA0009.jpg"
+    },
+    {
+        "name": "20260519 WA0010",
+        "image": "templates/IMG-20260519-WA0010.jpg"
+    },
+    {
+        "name": "20260519 WA0011",
+        "image": "templates/IMG-20260519-WA0011.jpg"
+    },
+    {
+        "name": "20260609 WA0001",
+        "image": "templates/IMG-20260609-WA0001.jpg"
+    },
+    {
+        "name": "20260617 WA0037",
+        "image": "templates/IMG-20260617-WA0037.jpg"
+    },
+    {
+        "name": "20260707 WA0006",
+        "image": "templates/IMG-20260707-WA0006.jpg"
+    },
+    {
+        "name": "20260806 WA0001",
+        "image": "templates/IMG-20260806-WA0001.jpg"
+    },
+    {
+        "name": "20260807 WA0007",
+        "image": "templates/IMG-20260807-WA0007.jpg"
+    },
+    {
+        "name": "20260811 WA0009",
+        "image": "templates/IMG-20260811-WA0009.jpeg"
+    },
+    {
+        "name": "20260812 WA0003",
+        "image": "templates/IMG-20260812-WA0003.jpg"
+    },
+    {
+        "name": "20260812 WA0007",
+        "image": "templates/IMG-20260812-WA0007.jpg"
+    },
+    {
+        "name": "20260812 WA0018",
+        "image": "templates/IMG-20260812-WA0018.jpg"
+    },
+    {
+        "name": "20260812 WA0020",
+        "image": "templates/IMG-20260812-WA0020.jpg"
+    },
+    {
+        "name": "Picsart 25 06 23 10 29 54 668",
+        "image": "templates/Picsart_25-06-23_10-29-54-668.png"
+    },
+    {
+        "name": "Picsart 25 06 23 10 30 16 444",
+        "image": "templates/Picsart_25-06-23_10-30-16-444.png"
+    },
+    {
+        "name": "Picsart 25 06 23 12 49 39 840   copia",
+        "image": "templates/Picsart_25-06-23_12-49-39-840 - copia.png"
+    },
+    {
+        "name": "Picsart 25 06 23 12 49 39 840",
+        "image": "templates/Picsart_25-06-23_12-49-39-840.png"
+    },
+    {
+        "name": "Picsart 26 04 16 08 58 02 767",
+        "image": "templates/Picsart_26-04-16_08-58-02-767.png"
+    },
+    {
+        "name": "Picsart 26 04 16 08 58 44 463",
+        "image": "templates/Picsart_26-04-16_08-58-44-463.png"
+    },
+    {
+        "name": "Picsart 26 04 16 08 59 33 326",
+        "image": "templates/Picsart_26-04-16_08-59-33-326.png"
+    },
+    {
+        "name": "Picsart 26 04 16 08 59 47 669",
+        "image": "templates/Picsart_26-04-16_08-59-47-669.png"
+    },
+    {
+        "name": "Picsart 26 04 16 09 00 05 154",
+        "image": "templates/Picsart_26-04-16_09-00-05-154.png"
+    },
+    {
+        "name": "Picsart 26 05 13 09 38 54 276",
+        "image": "templates/Picsart_26-05-13_09-38-54-276.png"
+    },
+    {
+        "name": "Picsart 26 06 18 17 18 20 592",
+        "image": "templates/Picsart_26-06-18_17-18-20-592.jpg"
+    },
+    {
+        "name": "Picsart 26 06 19 11 22 12 457",
+        "image": "templates/Picsart_26-06-19_11-22-12-457.jpg"
+    },
+    {
+        "name": "Picsart 26 06 19 11 23 36 743",
+        "image": "templates/Picsart_26-06-19_11-23-36-743.jpg"
+    },
+    {
+        "name": "Picsart 26 06 19 11 25 40 654",
+        "image": "templates/Picsart_26-06-19_11-25-40-654.jpg"
+    },
+    {
+        "name": "Picsart 26 06 19 17 11 56 651",
+        "image": "templates/Picsart_26-06-19_17-11-56-651.png"
+    },
+    {
+        "name": "Picsart 26 06 29 09 05 58 674",
+        "image": "templates/Picsart_26-06-29_09-05-58-674.png"
+    },
+    {
+        "name": "Picsart 26 07 11 22 33 18 692",
+        "image": "templates/Picsart_26-07-11_22-33-18-692.jpg"
+    },
+    {
+        "name": "Screenshot 20260812 135033 Photos",
+        "image": "templates/Screenshot_20260812_135033_Photos.jpg"
+    },
+    {
+        "name": "VID 20260406 WA0041",
+        "image": "templates/VID-20260406-WA0041.jpg"
+    },
+    {
+        "name": "VID 20260406 WA0045",
+        "image": "templates/VID-20260406-WA0045.jpg"
+    }
+];
+const canvas=document.getElementById("canvas");
+const ctx=canvas.getContext("2d");
+let currentImage=null;
+let texts=[
+{text:"CUANDO",x:50,y:15},
+{text:"NO SABÉS QUÉ PONER",x:50,y:88}
+];
+let selectedText=0;
+
+function renderTemplates(){
+ const c=document.getElementById("templates");
+ c.innerHTML="";
+ includedTemplates.forEach(t=>{
+   const d=document.createElement("div");
+   d.className="template";
+   d.innerHTML=`<img src="${t.image}" loading="lazy"><div class="template-name" title="${escapeHTML(t.name)}">${escapeHTML(t.name)}</div>`;
+   d.onclick=()=>loadImage(t.image);
+   c.appendChild(d);
+ });
+ document.getElementById("templateCount").textContent=
+   includedTemplates.length+" plantillas incluidas";
+ renderCustomTemplates();
+}
+
+function renderCustomTemplates(){
+ const c=document.getElementById("customTemplates");
+ c.innerHTML="";
+ const custom=JSON.parse(localStorage.getItem("customTemplates")||"[]");
+ if(!custom.length){c.innerHTML='<div class="empty">Todavía no tenés plantillas.</div>';return;}
+ custom.forEach((t,i)=>{
+   const d=document.createElement("div");d.className="template";
+   d.innerHTML=`<img src="${t.image}" loading="lazy"><div class="template-name" title="${escapeHTML(t.name)}">${escapeHTML(t.name)}</div>`;
+   d.onclick=()=>loadImage(t.image);
+   d.oncontextmenu=e=>{
+     e.preventDefault();
+     if(confirm("¿Eliminar esta plantilla?")){
+       custom.splice(i,1);localStorage.setItem("customTemplates",JSON.stringify(custom));renderCustomTemplates();
+     }
+   };
+   c.appendChild(d);
+ });
+}
+
+function loadImage(src){
+ const img=new Image();
+ img.onload=()=>{currentImage=img;canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;draw();};
+ img.onerror=()=>alert("No se pudo cargar esta plantilla.");
+ img.src=src;
+}
+
+function renderTextControls(){
+ const c=document.getElementById("textControls");c.innerHTML="";
+ texts.forEach((item,i)=>{
+   const d=document.createElement("div");d.className="layer";
+   d.innerHTML=`<div class="layer-title">Texto ${i+1}</div>
+   <div class="text-row"><input type="text" value="${escapeHTML(item.text)}"
+   oninput="updateText(${i},this.value)"><button class="remove-text" onclick="removeText(${i})">×</button></div>`;
+   c.appendChild(d);
+ });
+ updateControls();
+}
+
+function updateText(i,v){texts[i].text=v;selectedText=i;updateControls();draw()}
+function addText(){texts.push({text:"NUEVO TEXTO",x:50,y:50});selectedText=texts.length-1;renderTextControls();draw()}
+function removeText(i){texts.splice(i,1);selectedText=Math.min(selectedText,Math.max(0,texts.length-1));renderTextControls();draw()}
+function clearTexts(){texts=[];renderTextControls();draw()}
+
+function updateControls(){
+ if(!texts[selectedText])return;
+ document.getElementById("posX").value=texts[selectedText].x;
+ document.getElementById("posY").value=texts[selectedText].y;
+}
+document.getElementById("posX").oninput=function(){if(texts[selectedText]){texts[selectedText].x=+this.value;draw()}};
+document.getElementById("posY").oninput=function(){if(texts[selectedText]){texts[selectedText].y=+this.value;draw()}};
+["fontSize","fontColor","strokeColor","strokeWidth"].forEach(id=>document.getElementById(id).oninput=draw);
+document.getElementById("fontFamily").onchange=draw;
+
+function draw(){
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+ if(!currentImage){
+  ctx.fillStyle="#222";ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle="#777";ctx.font="30px Arial";ctx.textAlign="center";
+  ctx.fillText("Elegí una plantilla",canvas.width/2,canvas.height/2);return;
+ }
+ ctx.drawImage(currentImage,0,0,canvas.width,canvas.height);
+ const size=+document.getElementById("fontSize").value;
+ const color=document.getElementById("fontColor").value;
+ const strokeColor=document.getElementById("strokeColor").value;
+ const strokeWidth=+document.getElementById("strokeWidth").value;
+ const font=document.getElementById("fontFamily").value;
+ texts.forEach(item=>{
+  if(!item.text.trim())return;
+  let fs=size;
+  ctx.font=`bold ${fs}px "${font}"`;
+  const maxWidth=canvas.width*.9;
+  while(ctx.measureText(item.text).width>maxWidth&&fs>12){fs--;ctx.font=`bold ${fs}px "${font}"`;}
+  ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.lineWidth=strokeWidth;ctx.strokeStyle=strokeColor;ctx.fillStyle=color;
+  ctx.strokeText(item.text,canvas.width*item.x/100,canvas.height*item.y/100);
+  ctx.fillText(item.text,canvas.width*item.x/100,canvas.height*item.y/100);
+ });
+}
+
+function downloadMeme(){
+ draw();
+ const a=document.createElement("a");a.download="mi-meme.png";a.href=canvas.toDataURL("image/png");a.click();
+}
+
+document.getElementById("templateUpload").addEventListener("change",function(e){
+ const file=e.target.files[0];if(!file)return;
+ const reader=new FileReader();
+ reader.onload=ev=>{
+  const custom=JSON.parse(localStorage.getItem("customTemplates")||"[]");
+  custom.push({name:file.name,image:ev.target.result});
+  localStorage.setItem("customTemplates",JSON.stringify(custom));
+  renderCustomTemplates();
+ };
+ reader.readAsDataURL(file);
+ this.value="";
+});
+
+function escapeHTML(t){
+ return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+renderTemplates();
+renderTextControls();
+if(includedTemplates.length)loadImage(includedTemplates[0].image);
+</script>
+</body>
+</html>
