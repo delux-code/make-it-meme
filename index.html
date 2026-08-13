@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Make It Meme</title>
-<!-- Incluimos Firebase para la conexión Online en tiempo real -->
-<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<!-- Firebase SDK Obligatorio Sincronizado -->
+<script src="https://gstatic.com"></script>
 <script src="https://gstatic.com"></script>
 <style>
 *{box-sizing:border-box}
@@ -14,7 +14,7 @@ header{background:#1b1b1b;padding:15px 25px;display:flex;justify-content:space-b
 .logo{font-size:25px;font-weight:bold}.logo span{color:#00e5ff}
 header button{background:#00e5ff;border:0;padding:10px 15px;border-radius:8px;font-weight:bold;cursor:pointer}
 
-/* VISTAS DE PANTALLA */
+/* PANTALLAS */
 .screen{display:none;width:100vw;height:100vh}
 .screen.active{display:flex}
 
@@ -24,11 +24,9 @@ header button{background:#00e5ff;border:0;padding:10px 15px;border-radius:8px;fo
 .avatar-selector{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:15px}
 .avatar-preview{font-size:45px;background:#292929;width:70px;height:70px;display:flex;align-items:center;justify-content:center;border-radius:50%;border:2px solid #00e5ff}
 
-/* DISPOSICIÓN PRINCIPAL DEL JUEGO (3 Columnas con scroll independiente) */
+/* LAYOUT DEL JUEGO CON COLUMNA CENTRAL FIJA */
 .main{display:grid;grid-template-columns:320px 1fr 300px;height:calc(100vh - 70px);width:100vw}
 .panel{background:#1a1a1a;padding:18px;overflow-y:auto;height:100%}.left{border-right:1px solid #333}.right{border-left:1px solid #333}
-
-/* COLUMNA DEL MEDIO TOTALMENTE FIJA (No se mueve con la rueda del mouse) */
 .editor{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:25px;background:#101010;min-width:0;height:100%;overflow:hidden;position:relative}
 
 h2{font-size:18px;margin-top:5px}h3{font-size:14px;color:#aaa;margin-top:25px}
@@ -46,16 +44,12 @@ canvas{max-width:100%;max-height:60vh;background:#222;box-shadow:0 0 30px #000;b
 .editor-buttons button{padding:12px 20px;border:0;border-radius:8px;cursor:pointer;font-weight:bold}
 .text-row{display:flex;gap:5px;margin-bottom:8px}.text-row input{flex:1}
 .remove-text{width:40px;border:0;background:#d32f2f;color:#fff;border-radius:6px;cursor:pointer}
-.layer{background:#242424;padding:10px;border-radius:8px;margin-bottom:10px}.layer-title{font-size:12px;color:#aaa;margin-bottom:5px}
 .upload-label{display:block;background:#333;padding:12px;text-align:center;border-radius:7px;cursor:pointer;margin-top:8px}
 input[type=file]{display:none}.empty{color:#777;text-align:center;padding:10px;font-size:13px}
 .count{font-size:12px;color:#888;margin-top:8px}
 
-/* ELEMENTOS DEL PANEL SUPERIOR DE LA SALA */
 .hud-bar{display:flex;justify-content:space-between;width:90%;background:rgba(0,0,0,0.5);padding:10px 20px;border-radius:8px;margin-bottom:15px;font-weight:bold}
 .timer-text{color:#ff3366}
-
-/* PANTALLA DE VOTACIONES Y RANKING PÚBLICO */
 .voting-container{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:calc(100vh - 70px);background:#101010}
 .vote-panel{display:flex;gap:15px;margin-top:20px}
 .vote-panel button{padding:15px 35px;border:0;border-radius:8px;font-weight:bold;font-size:16px;cursor:pointer}
@@ -70,18 +64,15 @@ input[type=file]{display:none}.empty{color:#777;text-align:center;padding:10px;f
 </head>
 <body>
 
-<!-- HEADER COMÚN -->
 <header>
 <div class="logo">Make It <span>Meme</span></div>
 <div id="room-code-header" style="font-weight:bold;color:#00e5ff"></div>
 <button onclick="downloadMeme()">⬇ Descargar</button>
 </header>
 
-<!-- 1. PANTALLA: MENÚ INICIAL -->
 <div id="menu-screen" class="screen active">
     <div class="menu-box">
         <h2 style="font-size:24px;margin-bottom:20px">Menú Principal</h2>
-        
         <div class="avatar-selector">
             <div id="avatarPreview" class="avatar-preview">😎</div>
             <select id="userAvatar" style="width:120px" onchange="document.getElementById('avatarPreview').innerText=this.value">
@@ -93,18 +84,14 @@ input[type=file]{display:none}.empty{color:#777;text-align:center;padding:10px;f
                 <option value="👻">👻 Fantasma</option>
             </select>
         </div>
-        
         <input type="text" id="userName" placeholder="Nombre de usuario" value="Jugador">
         <button class="btn primary" onclick="createNewRoom()" style="margin-top:20px">Crea una Sala Online</button>
-        
         <div style="margin:20px 0;color:#666">— O UNETE A UNA —</div>
-        
         <input type="text" id="roomCodeInput" placeholder="Código de la sala">
         <button class="btn secondary" onclick="joinExistingRoom()">Unirse por Código</button>
     </div>
 </div>
 
-<!-- 2. PANTALLA: ENTORNO DEL JUEGO -->
 <div id="game-screen" class="screen">
 <div class="main">
 <aside class="panel left">
@@ -136,7 +123,6 @@ input[type=file]{display:none}.empty{color:#777;text-align:center;padding:10px;f
 <aside class="panel right">
 <h2>👥 Sala: <span id="room-id-view" style="color:#00e5ff">----</span></h2>
 <div id="playersList" style="margin-bottom:20px;background:#222;padding:10px;border-radius:6px"></div>
-
 <h2>✏️ Texto</h2>
 <div id="textControls"></div>
 <h3>⚙️ Configuración</h3>
@@ -156,7 +142,6 @@ input[type=file]{display:none}.empty{color:#777;text-align:center;padding:10px;f
 </div>
 </div>
 
-<!-- 3. PANTALLA: INTERFAZ DE VOTACIÓN -->
 <div id="voting-screen" class="screen">
     <div class="voting-container">
         <h2 id="vote-author-title" style="font-size:22px">Meme de: ---</h2>
@@ -171,14 +156,24 @@ input[type=file]{display:none}.empty{color:#777;text-align:center;padding:10px;f
     </div>
 </div>
 
-<!-- 4. PANTALLA: CLASIFICACIÓN / RANKING -->
 <div id="ranking-screen" class="screen" style="justify-content:center;align-items:center;background:#111">
     <div class="ranking-box">
         <h2 id="ranking-title" style="font-size:24px;color:#00e5ff;text-align:center">Resultados</h2>
         <table class="ranking-table">
             <thead>
-                <tr>
-                    <th>Posición</th>
-                    <th>Jugador</th>
-                    <th>Puntos totales</th>
-                </tr>
+                <tr><th>Posición</th><th>Jugador</th><th>Puntos totales</th></tr>
+            </thead>
+            <tbody id="rankingTableBody"></tbody>
+        </table>
+        <button id="nextRoundBtn" class="btn primary" style="margin-top:25px;display:none" onclick="hostNextRoundLaunch()">Siguiente Ronda</button>
+    </div>
+</div>
+
+<script>
+// Credenciales de Firebase extraídas exitosamente de la app del usuario
+const firebaseConfig = {
+    apiKey: "AIzaSyBZb19LyLJiIj9E8Sa11Ekpjz4XCYNDFI",
+    authDomain: "://firebaseapp.com",
+    databaseURL: "https://firebaseio.com",
+    projectId: "make-it-meme-online",
+    storageBucket: "://appspot.com",
